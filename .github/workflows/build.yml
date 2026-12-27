@@ -1,0 +1,38 @@
+name: Build NeltraAC
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Unzip source
+        run: unzip -q '*.zip' -d src
+
+      - name: Build
+        working-directory: src/NeltraAC
+        run: |
+          bash gradlew --console=plain \
+            :velocity-bootstrap:shadowJar \
+            :paper-companion:shadowJar \
+            :bukkit:shadowJar \
+            -x spotlessApply
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp velocity-bootstrap/build/libs/CultAC-velocity.jar "$GITHUB_WORKSPACE/dist/NeltraAC-velocity.jar"
+          cp paper-companion/build/libs/NeltraAC-companion.jar "$GITHUB_WORKSPACE/dist/NeltraAC-companion.jar"
+          cp bukkit/build/libs/CultAC-paper.jar "$GITHUB_WORKSPACE/dist/NeltraAC-bukkit.jar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeltraAC-jars
+          path: dist/
+          if-no-files-found: error
